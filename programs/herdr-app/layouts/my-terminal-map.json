@@ -4,6 +4,7 @@
   "type": "column",
   "resizable": false,
   "movable": false,
+  "toast": "my-toast",
   "colors": {
     "border": "#000000",
     "popover": "#000000",
@@ -12,22 +13,42 @@
   },
   "children": [
     {
-      "id": "terminal-map-active",
+      "id": "terminal-map-probe",
       "type": "block",
-      "content": {
-        "tab": "active"
+      "size": {
+        "px": 1
       },
-      "floating": [
+      "content": {
+        "mod": "my-terminal-map",
+        "props": {
+          "probe": true
+        }
+      }
+    },
+    {
+      "id": "terminal-map-body",
+      "type": "row",
+      "resizable": false,
+      "children": [
+        {
+          "id": "terminal-map-active",
+          "type": "block",
+          "content": {
+            "tab": "active"
+          }
+        },
         {
           "id": "terminal-map-controller",
+          "type": "block",
+          "size": {
+            "px": 30
+          },
           "content": {
             "mod": "my-terminal-map",
             "props": {
               "controller": true
             }
-          },
-          "edge": "top",
-          "align": "end"
+          }
         }
       ]
     }
