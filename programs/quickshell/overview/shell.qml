@@ -37,7 +37,7 @@ ShellRoot {
     readonly property real mapScale: 0.5
     readonly property int spacing: 14
     // every overview animation (open, map sliding on j/k); same as ANIM in hyprland.lua
-    readonly property int animMs: 25
+    readonly property int animMs: 75
     // edge blur over the map: how far out (0..1, centre to screen edge) things
     // stay sharp, and how strong the blur gets at the edges
     readonly property real sharpRadius: 0.7
