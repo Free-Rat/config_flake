@@ -19,6 +19,11 @@ Options:
                     collection, and optimisation.
     -y, --yes       Answer 'yes' automatically to all prompts (GC root
                     removal, old system generations, integrity check).
+    --disk          Also check the disk the store lives on: TRIM all
+                    mounted filesystems (fstrim -av) so the SSD learns
+                    about space freed by GC, and print a SMART health
+                    summary (smartctl; fetched from nixpkgs if missing).
+                    With --dry-run, fstrim only reports.
     -h, --help      Show this help message and exit.
 
 Steps performed (without --dry-run):
@@ -31,17 +36,20 @@ Steps performed (without --dry-run):
     5. Optional store integrity check (nix-store --verify
        --check-contents; slow, asks first unless -y)
     6. Remove broken GC roots, re-run root GC
-    7. Final store size + cleanup tips
+    7. (--disk) TRIM + SMART disk health check
+    8. Final store size + cleanup tips
 
 Examples:
     $(basename "$0") --dry-run    # see what would be cleaned
     $(basename "$0")              # full clean
     $(basename "$0") -y           # full clean, no prompts
+    $(basename "$0") -y --disk    # full clean, then TRIM + SMART check
 EOF
 }
 
 DRY_RUN=false
 AUTO_YES=false
+DISK_CHECK=false
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h|--help)
@@ -53,6 +61,9 @@ while [ "$#" -gt 0 ]; do
             ;;
         -y|--yes)
             AUTO_YES=true
+            ;;
+        --disk)
+            DISK_CHECK=true
             ;;
         *)
             echo -e "${RED}Unknown option: $1${NC}" >&2
@@ -334,6 +345,67 @@ done
 if [ "$BROKEN_REMOVED" -gt 0 ] && [ "$DRY_RUN" = false ]; then
     echo "  re-running root GC after broken root removal..."
     sudo_run "nix-collect-garbage (root)" nix-collect-garbage
+fi
+
+# ─────────────────────────────────────────────
+# 5b. Disk health (opt-in: --disk)
+# ─────────────────────────────────────────────
+# Runs after GC on purpose: deleting files does not tell an SSD the blocks
+# are free, only TRIM does. A cheap SSD that was filled up and then cleaned
+# stays slow (huge iowait, tens of ms per write) until it is trimmed.
+if [ "$DISK_CHECK" = true ]; then
+    echo ""
+    echo -e "${GREEN}═══ Disk health ═══${NC}"
+
+    # The physical disk behind /nix/store (walks through partitions, LUKS, LVM).
+    STORE_SRC=$(findmnt -n -o SOURCE --target /nix/store | sed 's/\[.*\]$//')
+    STORE_DISK=$(lsblk -n -r -s -o NAME,TYPE "$STORE_SRC" 2>/dev/null | awk '$2=="disk"{print $1; exit}')
+    echo -e "Store filesystem: ${YELLOW}$STORE_SRC${NC} on disk ${YELLOW}/dev/${STORE_DISK:-?}${NC}"
+    df -h --output=size,used,avail,pcent /nix/store | sed 's/^/  /'
+
+    echo "--- TRIM (fstrim -av) ---"
+    if [ "$DRY_RUN" = false ]; then
+        sudo_run "fstrim -av (may take minutes on a slow SSD)" fstrim -av \
+            || echo -e "${YELLOW}  fstrim failed (filesystem or disk may not support discard)${NC}"
+    else
+        sudo_run "fstrim -av --dry-run" fstrim -av --dry-run || true
+    fi
+
+    echo "--- SMART (smartctl) ---"
+    if [ -z "$STORE_DISK" ]; then
+        echo -e "${YELLOW}  could not find the disk behind $STORE_SRC; skipping SMART${NC}"
+    else
+        SMARTCTL=$(command -v smartctl || true)
+        if [ -z "$SMARTCTL" ]; then
+            echo "  smartctl not installed; fetching smartmontools from nixpkgs..."
+            SM_OUT=$(nix build --no-link --print-out-paths nixpkgs#smartmontools 2>/dev/null | head -1 || true)
+            [ -n "$SM_OUT" ] && SMARTCTL="$SM_OUT/bin/smartctl"
+        fi
+        if [ -z "$SMARTCTL" ] || [ ! -x "$SMARTCTL" ]; then
+            echo -e "${RED}  could not get smartctl; skipping SMART${NC}" >&2
+        else
+            SMART_LOG=$(mktemp /tmp/smartctl.XXXXXX.log)
+            # smartctl's exit code is a bitmask; non-zero also means "attribute
+            # past threshold", so read it rather than letting set -e abort.
+            SMART_RC=0
+            sudo_run "smartctl -a /dev/$STORE_DISK" "$SMARTCTL" -a "/dev/$STORE_DISK" >"$SMART_LOG" 2>&1 || SMART_RC=$?
+            grep -E "^(Device Model|Model Number|Serial Number|User Capacity|Total NVM Capacity)" "$SMART_LOG" | sed 's/^/  /' || true
+            grep -E "overall-health|SMART Health Status" "$SMART_LOG" | sed 's/^/  /' || true
+            # Key wear / failure indicators (SATA attribute table + NVMe health log)
+            grep -E -i "Reallocated_Sector|Reallocated_Event|Current_Pending|Offline_Uncorrectable|Reported_Uncorrect|UDMA_CRC_Error|Wear_Leveling|Media_Wearout|Percent_Lifetime|Percentage Used|Available Spare|Media and Data Integrity|Error Information Log Entries|Power_On_Hours|Power On Hours|Total_LBAs_Written|Data Units Written|Unsafe Shutdowns" "$SMART_LOG" \
+                | sed 's/^/  /' || true
+            if (( SMART_RC & 8 )); then
+                echo -e "${RED}  SMART: disk reports FAILING status — back up now and plan a replacement${NC}"
+            elif (( SMART_RC & (16 | 32 | 64 | 128) )); then
+                echo -e "${YELLOW}  SMART: attributes past threshold or errors logged (exit code $SMART_RC) — read the full log${NC}"
+            elif (( SMART_RC & (1 | 2 | 4) )); then
+                echo -e "${YELLOW}  SMART: could not read the device fully (exit code $SMART_RC)${NC}"
+            else
+                echo -e "  ${GREEN}SMART: no problems reported${NC}"
+            fi
+            echo "  full report: $SMART_LOG"
+        fi
+    fi
 fi
 
 # ─────────────────────────────────────────────
