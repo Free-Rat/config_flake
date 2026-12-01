@@ -51,6 +51,13 @@
       url = "github:nikstur/bombon";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Factory modules for blaidd. `ref=locja` until fr-factory PR #37 is
+    # merged; then drop the ref and `nix flake update fr-factory`.
+    fr-factory = {
+      url = "git+ssh://forgejo@git.free-rat.dev:2223/Free-Rat/fr-factory.git?ref=locja";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

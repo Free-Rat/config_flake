@@ -130,6 +130,29 @@
         "type": "github"
       }
     },
+    "fr-factory": {
+      "inputs": {
+        "locja": "locja",
+        "microvm": "microvm",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796139273,
+        "narHash": "sha256-dgwgmYudYiOGHPU3CNGVED7maQx700irFGLqY62VUN0=",
+        "ref": "locja",
+        "rev": "2bf5f28a72f0e0ad804e53568628de55742f0f09",
+        "revCount": 62,
+        "type": "git",
+        "url": "ssh://forgejo@git.free-rat.dev:2223/Free-Rat/fr-factory.git"
+      },
+      "original": {
+        "ref": "locja",
+        "type": "git",
+        "url": "ssh://forgejo@git.free-rat.dev:2223/Free-Rat/fr-factory.git"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -147,6 +170,49 @@
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "locja": {
+      "inputs": {
+        "nixpkgs": [
+          "fr-factory",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796134949,
+        "narHash": "sha256-HCGASEUVy2KQPZlxAjR+BVqOaurN9G7Tbf6tUb9pNas=",
+        "ref": "refs/heads/main",
+        "rev": "69634c26e64f355c925f9366fe04b37d480fbdbd",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://forgejo@git.free-rat.dev:2223/Free-Rat/locja.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://forgejo@git.free-rat.dev:2223/Free-Rat/locja.git"
+      }
+    },
+    "microvm": {
+      "inputs": {
+        "nixpkgs": [
+          "fr-factory",
+          "nixpkgs"
+        ],
+        "spectrum": "spectrum"
+      },
+      "locked": {
+        "lastModified": 1794529892,
+        "narHash": "sha256-m5iXk3ILiCuRpCgqYWNiGVFmu8YLh2FNxxaZj/Auc10=",
+        "owner": "microvm-nix",
+        "repo": "microvm.nix",
+        "rev": "194a254693f49af939a2b53d04982bd4b276fdb3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "microvm-nix",
+        "repo": "microvm.nix",
         "type": "github"
       }
     },
@@ -452,6 +518,7 @@
         "bombon": "bombon",
         "eirian-font": "eirian-font",
         "flake-parts": "flake-parts",
+        "fr-factory": "fr-factory",
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_2",
@@ -459,6 +526,22 @@
         "personal-website": "personal-website",
         "pi": "pi",
         "tuxedo": "tuxedo"
+      }
+    },
+    "spectrum": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1786032750,
+        "narHash": "sha256-+Ba/kIn5BjvV7PN8bWOo7RoqgTY/Yv2M7qeMf3wS2Ag=",
+        "ref": "refs/heads/main",
+        "rev": "77d2389874bb092b8dbf05ecc5b1030372e80e98",
+        "revCount": 1417,
+        "type": "git",
+        "url": "https://spectrum-os.org/git/spectrum"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://spectrum-os.org/git/spectrum"
       }
     },
     "systems": {
